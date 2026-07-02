@@ -1,0 +1,131 @@
+import { STATUSES } from "./types";
+import type { ApplicationStatus, JobApplication } from "./types";
+
+// --- Status groups ---------------------------------------------------------
+
+export const PRE_APPLY_STATUSES: readonly ApplicationStatus[] = ["Wishlist", "Planned"];
+
+export const INTERVIEW_STATUSES: readonly ApplicationStatus[] = [
+  "Interview 1",
+  "Interview 2",
+  "Technical Case",
+  "Final Interview",
+];
+
+export const TERMINAL_STATUSES: readonly ApplicationStatus[] = [
+  "Accepted",
+  "Rejected",
+  "Ghosted",
+  "Withdrawn",
+];
+
+/** Statuses that mean the employer actually responded. */
+export const RESPONSE_STATUSES: readonly ApplicationStatus[] = [
+  "Screening",
+  ...INTERVIEW_STATUSES,
+  "Offer",
+  "Accepted",
+  "Rejected",
+];
+
+export const OFFER_STATUSES: readonly ApplicationStatus[] = ["Offer", "Accepted"];
+
+export function statusIndex(status: ApplicationStatus): number {
+  return STATUSES.indexOf(status);
+}
+
+/** True if the application's history ever touched one of the given statuses. */
+export function everReached(
+  app: JobApplication,
+  statuses: readonly ApplicationStatus[],
+): boolean {
+  return app.statusHistory.some((entry) => statuses.includes(entry.status));
+}
+
+export function isSubmitted(app: JobApplication): boolean {
+  return app.statusHistory.some((entry) => !PRE_APPLY_STATUSES.includes(entry.status));
+}
+
+export function isActive(app: JobApplication): boolean {
+  return isSubmitted(app) && !TERMINAL_STATUSES.includes(app.status);
+}
+
+// --- Dashboard stats --------------------------------------------------------
+
+export interface DashboardStats {
+  total: number;
+  active: number;
+  interviews: number;
+  offers: number;
+  rejections: number;
+  /** Offers accepted / offers received. Null when no offers yet. */
+  acceptanceRate: number | null;
+  /** Applications with any employer response / applications submitted. */
+  responseRate: number | null;
+  /** Mean days from applied date to first employer response. */
+  avgDaysToResponse: number | null;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function daysToFirstResponse(app: JobApplication): number | null {
+  if (app.appliedDate === null) return null;
+  const appliedAt = Date.parse(`${app.appliedDate}T00:00:00Z`);
+  if (Number.isNaN(appliedAt)) return null;
+  const response = app.statusHistory.find((entry) =>
+    RESPONSE_STATUSES.includes(entry.status),
+  );
+  if (response === undefined) return null;
+  const respondedAt = Date.parse(response.changedAt);
+  if (Number.isNaN(respondedAt) || respondedAt < appliedAt) return null;
+  return (respondedAt - appliedAt) / DAY_MS;
+}
+
+export function computeStats(applications: JobApplication[]): DashboardStats {
+  const submitted = applications.filter(isSubmitted);
+  const offers = applications.filter((app) => everReached(app, OFFER_STATUSES));
+  const accepted = applications.filter((app) => everReached(app, ["Accepted"]));
+  const responded = submitted.filter((app) => everReached(app, RESPONSE_STATUSES));
+
+  const responseDays = submitted
+    .map(daysToFirstResponse)
+    .filter((days): days is number => days !== null);
+
+  return {
+    total: applications.length,
+    active: applications.filter(isActive).length,
+    interviews: applications.filter((app) => everReached(app, INTERVIEW_STATUSES)).length,
+    offers: offers.length,
+    rejections: applications.filter((app) => everReached(app, ["Rejected"])).length,
+    acceptanceRate: offers.length > 0 ? accepted.length / offers.length : null,
+    responseRate: submitted.length > 0 ? responded.length / submitted.length : null,
+    avgDaysToResponse:
+      responseDays.length > 0
+        ? responseDays.reduce((sum, days) => sum + days, 0) / responseDays.length
+        : null,
+  };
+}
+
+// --- Display formatting -----------------------------------------------------
+
+export function formatDate(isoDate: string | null): string {
+  if (isoDate === null) return "—";
+  const time = Date.parse(`${isoDate}T00:00:00`);
+  if (Number.isNaN(time)) return "—";
+  return new Date(time).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+export function formatPercent(ratio: number | null): string {
+  if (ratio === null) return "—";
+  return `${Math.round(ratio * 100)}%`;
+}
+
+export function formatDays(days: number | null): string {
+  if (days === null) return "—";
+  const rounded = Math.round(days * 10) / 10;
+  return `${rounded} ${rounded === 1 ? "day" : "days"}`;
+}
