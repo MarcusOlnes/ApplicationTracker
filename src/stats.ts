@@ -106,6 +106,45 @@ export function computeStats(applications: JobApplication[]): DashboardStats {
   };
 }
 
+// --- Sankey flow data ---------------------------------------------------------
+
+export interface SankeyData {
+  nodes: { id: string }[];
+  links: { source: string; target: string; value: number }[];
+}
+
+/**
+ * Aggregate per-application stage transitions into Sankey nodes/links.
+ * Each application contributes the distinct post-apply stages it ever reached,
+ * ordered by the canonical pipeline (monotonically increasing status index),
+ * which guarantees the graph is acyclic no matter what the stored history
+ * looks like — a hard requirement of the Sankey layout. Node ids are always
+ * fixed status names, never user-entered text.
+ */
+export function computeSankeyData(applications: JobApplication[]): SankeyData {
+  const counts = new Map<string, number>();
+  for (const app of applications) {
+    const stages: string[] = [...new Set(app.statusHistory.map((entry) => entry.status))]
+      .filter((status) => !PRE_APPLY_STATUSES.includes(status))
+      .sort((a, b) => statusIndex(a) - statusIndex(b));
+    if (app.offerResponse === "Declined" && stages[stages.length - 1] === "Offer") {
+      stages.push("Declined");
+    }
+    for (let i = 1; i < stages.length; i++) {
+      const key = `${stages[i - 1]}→${stages[i]}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+  const nodes = new Set<string>();
+  const links = [...counts].map(([key, value]) => {
+    const [source, target] = key.split("→");
+    nodes.add(source);
+    nodes.add(target);
+    return { source, target, value };
+  });
+  return { nodes: [...nodes].map((id) => ({ id })), links };
+}
+
 // --- Display formatting -----------------------------------------------------
 
 export function formatDate(isoDate: string | null): string {

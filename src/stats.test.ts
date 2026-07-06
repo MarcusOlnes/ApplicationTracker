@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JobApplication, StatusChange } from "./types";
-import { computeStats } from "./stats";
+import { computeSankeyData, computeStats } from "./stats";
 
 let counter = 0;
 
@@ -98,5 +98,67 @@ describe("computeStats", () => {
       ]),
     ];
     expect(computeStats(apps).acceptanceRate).toBe(0.5);
+  });
+});
+
+describe("computeSankeyData", () => {
+  it("returns no nodes or links for an empty list", () => {
+    expect(computeSankeyData([])).toEqual({ nodes: [], links: [] });
+  });
+
+  it("aggregates transitions across applications", () => {
+    const apps = [
+      makeApp([
+        { status: "Applied", changedAt: "2026-05-01T09:00:00Z" },
+        { status: "Rejected", changedAt: "2026-05-10T09:00:00Z" },
+      ]),
+      makeApp([
+        { status: "Applied", changedAt: "2026-05-02T09:00:00Z" },
+        { status: "Rejected", changedAt: "2026-05-12T09:00:00Z" },
+      ]),
+      makeApp([
+        { status: "Applied", changedAt: "2026-05-03T09:00:00Z" },
+        { status: "Interview 1", changedAt: "2026-05-15T09:00:00Z" },
+      ]),
+    ];
+    const { nodes, links } = computeSankeyData(apps);
+    expect(nodes.map((n) => n.id).sort()).toEqual(["Applied", "Interview 1", "Rejected"]);
+    expect(links).toContainEqual({ source: "Applied", target: "Rejected", value: 2 });
+    expect(links).toContainEqual({ source: "Applied", target: "Interview 1", value: 1 });
+  });
+
+  it("orders stages canonically and ignores pre-apply and repeated statuses", () => {
+    // History stored out of order and with a repeat; Wishlist must not appear.
+    const apps = [
+      makeApp([
+        { status: "Wishlist", changedAt: "2026-04-01T09:00:00Z" },
+        { status: "Interview 1", changedAt: "2026-05-10T09:00:00Z" },
+        { status: "Applied", changedAt: "2026-05-01T09:00:00Z" },
+        { status: "Interview 1", changedAt: "2026-05-12T09:00:00Z" },
+      ]),
+    ];
+    expect(computeSankeyData(apps).links).toEqual([
+      { source: "Applied", target: "Interview 1", value: 1 },
+    ]);
+  });
+
+  it("adds a Declined node only when an offer was declined", () => {
+    const declined = makeApp(
+      [
+        { status: "Applied", changedAt: "2026-05-01T09:00:00Z" },
+        { status: "Offer", changedAt: "2026-05-10T09:00:00Z" },
+      ],
+      { offerResponse: "Declined" },
+    );
+    const accepted = makeApp([
+      { status: "Applied", changedAt: "2026-05-01T09:00:00Z" },
+      { status: "Offer", changedAt: "2026-05-10T09:00:00Z" },
+      { status: "Accepted", changedAt: "2026-05-12T09:00:00Z" },
+    ]);
+    const { links } = computeSankeyData([declined, accepted]);
+    expect(links).toContainEqual({ source: "Offer", target: "Declined", value: 1 });
+    expect(links).toContainEqual({ source: "Offer", target: "Accepted", value: 1 });
+    // The accepted app must not also flow to Declined.
+    expect(links.filter((l) => l.target === "Declined")).toHaveLength(1);
   });
 });

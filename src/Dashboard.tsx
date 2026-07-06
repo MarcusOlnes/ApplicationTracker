@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useApplications } from "./store";
 import { computeStats, formatDate, formatDays, formatPercent } from "./stats";
 import StatusBadge from "./StatusBadge";
+import Sankey from "./Sankey";
 
 function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -65,6 +66,16 @@ export default function Dashboard() {
           value={formatDays(stats.avgDaysToResponse)}
           hint="From applied date"
         />
+      </div>
+
+      <div className="mt-10">
+        <h2 className="text-lg font-semibold">Application flow</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          How your applications move between stages — hover a band for counts.
+        </p>
+        <div className="mt-3">
+          <Sankey applications={applications} />
+        </div>
       </div>
 
       <div className="mt-10">
