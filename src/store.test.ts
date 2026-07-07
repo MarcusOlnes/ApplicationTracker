@@ -114,6 +114,24 @@ describe("CRUD and automatic status history", () => {
     expect(store.update("99999999-9999-4999-8999-999999999999", baseInput)).toBeNull();
   });
 
+  it("keeps the newest history entries when the cap is reached", async () => {
+    const { LIMITS } = await import("./sanitize");
+    const store = await loadStore();
+    const created = store.create(baseInput)!;
+    // Alternate statuses to force a history append on every update.
+    let updated = created;
+    for (let i = 0; i < LIMITS.historyEntries + 5; i++) {
+      updated = store.update(created.id, {
+        ...baseInput,
+        status: i % 2 === 0 ? "Applied" : "Screening",
+      })!;
+    }
+    const history = updated.statusHistory;
+    expect(history).toHaveLength(LIMITS.historyEntries);
+    // The newest transition must survive; the oldest entries are evicted.
+    expect(history[history.length - 1].status).toBe(updated.status);
+  });
+
   it("remove deletes and persists the result", async () => {
     const store = await loadStore();
     const created = store.create(baseInput)!;

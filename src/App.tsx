@@ -1,4 +1,4 @@
-import { BrowserRouter, NavLink, Outlet, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, NavLink, Outlet, Route, Routes } from "react-router-dom";
 import Dashboard from "./Dashboard";
 import Applications from "./Applications";
 
@@ -37,6 +37,17 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Dashboard />} />
           <Route path="applications" element={<Applications />} />
+          <Route
+            path="*"
+            element={
+              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
+                <h1 className="text-xl font-semibold">Page not found</h1>
+                <Link to="/" className="mt-4 inline-block text-sm text-slate-500 underline hover:text-slate-900">
+                  Back to the dashboard
+                </Link>
+              </div>
+            }
+          />
         </Route>
       </Routes>
     </BrowserRouter>

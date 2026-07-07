@@ -76,10 +76,17 @@ export default function Applications() {
   }, [applications, search, statusFilter, sort, appliedFrom, appliedTo]);
 
   function handleSave(input: ApplicationInput) {
-    if (editing === "new") {
-      applicationStore.create(input);
-    } else if (editing !== null) {
-      applicationStore.update(editing.id, input);
+    const saved =
+      editing === "new"
+        ? applicationStore.create(input)
+        : editing !== null
+          ? applicationStore.update(editing.id, input)
+          : null;
+    // null means the store rejected the input (or the application cap is
+    // reached) — keep the form open instead of silently discarding it.
+    if (saved === null) {
+      window.alert("The application could not be saved. Check the fields and try again.");
+      return;
     }
     setEditing(null);
   }

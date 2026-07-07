@@ -13,7 +13,7 @@ data leaves the device. The threat model is therefore:
 1. **Stored-data injection.** `localStorage` is writable by the user, browser
    extensions, and any script that ever runs on the origin. It is treated as an
    untrusted input, not as our own state: everything read from it passes
-   through `src/lib/sanitize.ts` (strict shape validation, status allow-list,
+   through `src/sanitize.ts` (strict shape validation, status allow-list,
    UUID check, length limits, control-character stripping) before it enters
    application state. Records that fail validation are dropped, not "fixed up".
 2. **Malicious URLs.** The application link is the only user field ever used as

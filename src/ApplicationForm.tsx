@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { STATUSES } from "./types";
 import type { ApplicationInput, ApplicationStatus, JobApplication, OfferResponse } from "./types";
-import { LIMITS, sanitizeUrl } from "./sanitize";
+import { clampText, LIMITS, sanitizeUrl } from "./sanitize";
 
 interface ApplicationFormProps {
   initial: JobApplication | null;
@@ -32,7 +32,13 @@ export default function ApplicationForm({ initial, onSave, onClose }: Applicatio
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (company.trim() === "" || position.trim() === "") {
+    // Validate the same way the store will sanitize, so values that collapse
+    // to empty (e.g. control characters only) fail here with a message
+    // instead of being rejected silently on save.
+    if (
+      clampText(company, LIMITS.company).trim() === "" ||
+      clampText(position, LIMITS.position).trim() === ""
+    ) {
       setError("Company and position are required.");
       return;
     }
@@ -57,11 +63,13 @@ export default function ApplicationForm({ initial, onSave, onClose }: Applicatio
   return (
     <div
       className="fixed inset-0 z-10 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 sm:p-8"
-      onClick={onClose}
+      // Close only when the press starts on the overlay itself — a click uses
+      // the mouseup target, so drag-selecting text in a field and releasing
+      // over the overlay would otherwise close the form and lose the input.
+      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <form
         onSubmit={handleSubmit}
-        onClick={(event) => event.stopPropagation()}
         className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl"
       >
         <h2 className="text-lg font-semibold">

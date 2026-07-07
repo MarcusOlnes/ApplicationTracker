@@ -41,8 +41,8 @@ export function clampText(value: unknown, maxLength: number): string {
 /** Only http(s) URLs survive; javascript:, data:, file: etc. are rejected. */
 export function sanitizeUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const trimmed = value.trim().slice(0, LIMITS.link);
-  if (trimmed === "") return null;
+  const trimmed = value.trim();
+  if (trimmed === "" || trimmed.length > LIMITS.link) return null;
   let parsed: URL;
   try {
     parsed = new URL(trimmed);
@@ -50,7 +50,9 @@ export function sanitizeUrl(value: unknown): string | null {
     return null;
   }
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
-  return parsed.href;
+  // Percent-encoding can expand the href past the input length; reject rather
+  // than truncate, which could split an escape and change the URL's meaning.
+  return parsed.href.length > LIMITS.link ? null : parsed.href;
 }
 
 export function sanitizeDate(value: unknown): string | null {
@@ -79,7 +81,9 @@ export function sanitizeTags(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();
   for (const raw of value) {
-    const tag = clampText(raw, LIMITS.tag).trim();
+    // Commas are stripped: the edit form round-trips tags comma-separated,
+    // so a tag containing one would split into different tags on re-save.
+    const tag = clampText(raw, LIMITS.tag).replace(/,/g, " ").replace(/\s+/g, " ").trim();
     if (tag !== "") seen.add(tag);
     if (seen.size >= LIMITS.tagsPerApplication) break;
   }

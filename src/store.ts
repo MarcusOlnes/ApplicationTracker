@@ -55,7 +55,9 @@ class LocalApplicationStore {
       ...clean,
       statusHistory: statusChanged
         ? [
-            ...existing.statusHistory.slice(0, LIMITS.historyEntries - 1),
+            // Keep the newest entries when capped — evicting from the front
+            // would silently drop the most recent transitions from stats.
+            ...existing.statusHistory.slice(-(LIMITS.historyEntries - 1)),
             { status: clean.status, changedAt: now },
           ]
         : existing.statusHistory,

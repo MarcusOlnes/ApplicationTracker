@@ -84,7 +84,12 @@ function daysToFirstResponse(app: JobApplication): number | null {
 export function computeStats(applications: JobApplication[]): DashboardStats {
   const submitted = applications.filter(isSubmitted);
   const offers = applications.filter((app) => everReached(app, OFFER_STATUSES));
-  const accepted = applications.filter((app) => everReached(app, ["Accepted"]));
+  // An offer counts as accepted via the Accepted status or the explicit
+  // offerResponse field — the form records either depending on how the user
+  // logs it. Scoped to offers so the rate can never exceed 100%.
+  const accepted = offers.filter(
+    (app) => everReached(app, ["Accepted"]) || app.offerResponse === "Accepted",
+  );
   const responded = submitted.filter((app) => everReached(app, RESPONSE_STATUSES));
 
   const responseDays = submitted
