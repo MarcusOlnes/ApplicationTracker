@@ -12,7 +12,9 @@ function Layout() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <span className="text-lg font-bold tracking-tight">Application Tracker</span>
+          <Link to="/" className="text-lg font-bold tracking-tight">
+            Application Tracker
+          </Link>
           <nav className="flex gap-1">
             <NavLink to="/" end className={linkClass}>
               Dashboard

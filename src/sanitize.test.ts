@@ -100,6 +100,8 @@ describe("sanitizeApplication", () => {
     expect(sanitizeApplication({ ...valid, id: "not-a-uuid" })).toBeNull();
     expect(sanitizeApplication({ ...valid, company: "" })).toBeNull();
     expect(sanitizeApplication({ ...valid, status: "Hacked" })).toBeNull();
+    // Removed legacy status migrates instead of destroying the record.
+    expect(sanitizeApplication({ ...valid, status: "Wishlist" })?.status).toBe("Planned");
     expect(sanitizeApplication("just a string")).toBeNull();
     expect(sanitizeApplication(null)).toBeNull();
   });

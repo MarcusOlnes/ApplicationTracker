@@ -30,3 +30,7 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+
+# Personal seed data - never commit
+seed-my-data.js
+docs/

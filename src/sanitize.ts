@@ -68,6 +68,9 @@ function sanitizeTimestamp(value: unknown): string | null {
 }
 
 function sanitizeStatus(value: unknown): ApplicationStatus | null {
+  // "Wishlist" was removed as a status; map stored records to "Planned"
+  // instead of dropping them wholesale on load.
+  if (value === "Wishlist") return "Planned";
   return typeof value === "string" && STATUS_SET.has(value)
     ? (value as ApplicationStatus)
     : null;

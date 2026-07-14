@@ -1,7 +1,6 @@
 import type { ApplicationStatus } from "./types";
 
 const BADGE_CLASSES: Record<ApplicationStatus, string> = {
-  Wishlist: "bg-slate-100 text-slate-600",
   Planned: "bg-slate-200 text-slate-700",
   Applied: "bg-blue-100 text-blue-800",
   Screening: "bg-cyan-100 text-cyan-800",

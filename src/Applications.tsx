@@ -30,6 +30,11 @@ export default function Applications() {
   const applications = useApplications();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | "all">("all");
+  const [tagFilter, setTagFilter] = useState("all");
+  const allTags = useMemo(
+    () => [...new Set(applications.flatMap((app) => app.tags))].sort(),
+    [applications],
+  );
   const [sort, setSort] = useState<SortKey>("newest");
   const [appliedFrom, setAppliedFrom] = useState("");
   const [appliedTo, setAppliedTo] = useState("");
@@ -39,6 +44,7 @@ export default function Applications() {
     const query = search.trim().toLowerCase();
     const filtered = applications.filter((app) => {
       if (statusFilter !== "all" && app.status !== statusFilter) return false;
+      if (tagFilter !== "all" && !app.tags.includes(tagFilter)) return false;
       if (
         query !== "" &&
         !app.company.toLowerCase().includes(query) &&
@@ -73,7 +79,7 @@ export default function Applications() {
         break;
     }
     return sorted;
-  }, [applications, search, statusFilter, sort, appliedFrom, appliedTo]);
+  }, [applications, search, statusFilter, tagFilter, sort, appliedFrom, appliedTo]);
 
   function handleSave(input: ApplicationInput) {
     const saved =
@@ -130,6 +136,21 @@ export default function Applications() {
             </option>
           ))}
         </select>
+        {allTags.length > 0 && (
+          <select
+            className={controlClass}
+            value={tagFilter}
+            onChange={(event) => setTagFilter(event.target.value)}
+            aria-label="Filter by tag"
+          >
+            <option value="all">All tags</option>
+            {allTags.map((tag) => (
+              <option key={tag} value={tag}>
+                {tag}
+              </option>
+            ))}
+          </select>
+        )}
         <select
           className={controlClass}
           value={sort}

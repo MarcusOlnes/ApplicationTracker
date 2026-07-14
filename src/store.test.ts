@@ -26,7 +26,7 @@ async function loadStore(seed?: unknown) {
 const baseInput: ApplicationInput = {
   company: "New Co",
   position: "Intern",
-  status: "Wishlist",
+  status: "Planned",
   deadline: null,
   applicationLink: null,
   appliedDate: null,
@@ -104,7 +104,7 @@ describe("CRUD and automatic status history", () => {
     const store = await loadStore();
     const created = store.create(baseInput)!;
     const afterStatus = store.update(created.id, { ...baseInput, status: "Applied" });
-    expect(afterStatus?.statusHistory.map((h) => h.status)).toEqual(["Wishlist", "Applied"]);
+    expect(afterStatus?.statusHistory.map((h) => h.status)).toEqual(["Planned", "Applied"]);
     const afterNotes = store.update(created.id, {
       ...baseInput,
       status: "Applied",

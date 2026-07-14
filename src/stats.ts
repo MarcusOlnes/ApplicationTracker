@@ -3,7 +3,7 @@ import type { ApplicationStatus, JobApplication } from "./types";
 
 // --- Status groups ---------------------------------------------------------
 
-export const PRE_APPLY_STATUSES: readonly ApplicationStatus[] = ["Wishlist", "Planned"];
+export const PRE_APPLY_STATUSES: readonly ApplicationStatus[] = ["Planned"];
 
 export const INTERVIEW_STATUSES: readonly ApplicationStatus[] = [
   "Interview 1",
@@ -127,11 +127,23 @@ export interface SankeyData {
  * fixed status names, never user-entered text.
  */
 export function computeSankeyData(applications: JobApplication[]): SankeyData {
+  // Interview rounds collapse into one "Interview" node — separate per-round
+  // nodes add columns whose thin bands weave across the wide ones.
+  const stageOf = (status: ApplicationStatus): string =>
+    INTERVIEW_STATUSES.includes(status) ? "Interview" : status;
+  const pipeline = (id: string): number =>
+    id === "Interview" ? statusIndex("Interview 1") : statusIndex(id as ApplicationStatus);
+
   const counts = new Map<string, number>();
   for (const app of applications) {
-    const stages: string[] = [...new Set(app.statusHistory.map((entry) => entry.status))]
-      .filter((status) => !PRE_APPLY_STATUSES.includes(status))
-      .sort((a, b) => statusIndex(a) - statusIndex(b));
+    const stages: string[] = [
+      ...new Set(
+        app.statusHistory
+          .map((entry) => entry.status)
+          .filter((status) => !PRE_APPLY_STATUSES.includes(status))
+          .map(stageOf),
+      ),
+    ].sort((a, b) => pipeline(a) - pipeline(b));
     if (app.offerResponse === "Declined" && stages[stages.length - 1] === "Offer") {
       stages.push("Declined");
     }
@@ -147,7 +159,21 @@ export function computeSankeyData(applications: JobApplication[]): SankeyData {
     nodes.add(target);
     return { source, target, value };
   });
-  return { nodes: [...nodes].map((id) => ({ id })), links };
+  // Vertical order within each column (rendered with sort="input"): Rejected
+  // at the very top so its wide band hugs the top edge, the pipeline through
+  // the middle, offer outcomes below it, and Ghosted along the bottom. Links
+  // are sorted the same way — nivo keeps links in input order at each node,
+  // so without this bands exit at first-seen order and cross each other.
+  const order = (id: string) => {
+    if (id === "Rejected") return -1;
+    if (id === "Declined") return statusIndex("Accepted") + 0.5;
+    return pipeline(id);
+  };
+  links.sort((a, b) => order(a.target) - order(b.target) || order(a.source) - order(b.source));
+  return {
+    nodes: [...nodes].sort((a, b) => order(a) - order(b)).map((id) => ({ id })),
+    links,
+  };
 }
 
 // --- Display formatting -----------------------------------------------------

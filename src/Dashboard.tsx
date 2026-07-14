@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useApplications } from "./store";
 import { computeStats, formatDate, formatDays, formatPercent } from "./stats";
@@ -19,6 +19,22 @@ export default function Dashboard() {
   const applications = useApplications();
   const stats = useMemo(() => computeStats(applications), [applications]);
   const recent = applications.slice(0, 5);
+  const [flowTags, setFlowTags] = useState<ReadonlySet<string>>(new Set());
+  const allTags = useMemo(
+    () => [...new Set(applications.flatMap((app) => app.tags))].sort(),
+    [applications],
+  );
+  // No selection means "all applications"; otherwise any selected tag matches.
+  const flowApps =
+    flowTags.size === 0
+      ? applications
+      : applications.filter((app) => app.tags.some((tag) => flowTags.has(tag)));
+
+  function toggleFlowTag(tag: string) {
+    const next = new Set(flowTags);
+    if (!next.delete(tag)) next.add(tag);
+    setFlowTags(next);
+  }
 
   if (applications.length === 0) {
     return (
@@ -73,8 +89,30 @@ export default function Dashboard() {
         <p className="mt-1 text-sm text-slate-500">
           How your applications move between stages — hover a band for counts.
         </p>
+        {allTags.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-slate-400">Filter by tag:</span>
+            {allTags.map((tag) => {
+              const selected = flowTags.has(tag);
+              return (
+                <button
+                  key={tag}
+                  onClick={() => toggleFlowTag(tag)}
+                  aria-pressed={selected}
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                    selected
+                      ? "bg-slate-900 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  {tag}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="mt-3">
-          <Sankey applications={applications} />
+          <Sankey applications={flowApps} />
         </div>
       </div>
 

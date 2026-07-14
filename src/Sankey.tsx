@@ -8,10 +8,7 @@ import { computeSankeyData } from "./stats";
 const NODE_COLORS: Record<string, string> = {
   Applied: "#3b82f6",
   Screening: "#0891b2",
-  "Interview 1": "#8b5cf6",
-  "Interview 2": "#8b5cf6",
-  "Technical Case": "#8b5cf6",
-  "Final Interview": "#8b5cf6",
+  Interview: "#8b5cf6",
   Offer: "#d97706",
   Accepted: "#16a34a",
   Declined: "#c026d3",
@@ -39,6 +36,11 @@ export default function Sankey({ applications }: { applications: JobApplication[
     >
       <ResponsiveSankey
         data={data}
+        // Justify pins dead-end stages (Ghosted, Rejected, …) to the right
+        // edge instead of floating mid-flow where wide bands cross them.
+        align="justify"
+        sort="input"
+        animate={false}
         margin={{ top: 8, right: 8, bottom: 8, left: 8 }}
         colors={(node) => NODE_COLORS[node.id] ?? "#475569"}
         nodeThickness={12}

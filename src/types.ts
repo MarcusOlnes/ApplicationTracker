@@ -1,5 +1,4 @@
 export const STATUSES = [
-  "Wishlist",
   "Planned",
   "Applied",
   "Screening",
