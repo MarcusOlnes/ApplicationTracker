@@ -26,6 +26,9 @@ dist-ssr
 *.sln
 *.sw?
 
+# Claude Code local tooling
+.claude/
+
 # Env
 .env
 .env.local
